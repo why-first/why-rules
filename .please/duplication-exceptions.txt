@@ -1,0 +1,2 @@
+# Each Rule is self-contained and duplicates small helpers on purpose instead of sharing code between Rules (AGENTS.md).
+rules/checks/
