@@ -1,0 +1,27 @@
+purpose: Make sure the unit tests of the Rules pass.
+problem: >-
+  Without this check a broken Rule script goes unnoticed
+  until consumers importing the ruleset hit it.
+value: >-
+  One command runs every test of the repository without a test framework, and
+  each suite stays isolated from the others.
+conditions:
+  - statement: Every test_*.py file under rules is run as a script in its own Python interpreter.
+    rationale: Each suite stays limited to one Rule, as the repository guidelines require (derived from AGENTS.md, not stated in the code).
+  - statement: A test file that exits with a nonzero code fails the Rule, and the message names the file.
+    rationale: The failing suite is found without searching the output.
+  - statement: A crash of the runner itself is an ERROR, not a FAIL.
+    rationale: A tooling problem is not a verdict about the tests.
+success_criteria:
+  - All suites passing is a PASS.
+  - A failing suite is a FAIL naming its file.
+  - A crash of the runner is an ERROR.
+out_of_scope:
+  - description: Test coverage and the quality of the tests.
+  - description: Test files outside rules.
+limitations:
+  - A repository state without any test file passes.
+  - A test file only counts when running it as a script actually starts its tests, for example through a main guard.
+placement: >-
+  Local, because running tests is bound to the chosen technology stack and the
+  runner only concerns the layout of this repository (derived from AGENTS.md).

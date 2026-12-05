@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "extends": [
+    "config:best-practices",
+    ":maintainLockFilesMonthly",
+    "github>christianpflugradt/repository-catalog:renovate-governor",
+    "github>christianpflugradt/repository-catalog:renovate-content-aware"
+  ],
+  "lockFileMaintenance": {
+    "automerge": true
+  },
+  "platformAutomerge": false,
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "14 days",
+      "matchPackageNames": ["!please-behave/cli", "!please-behave/action"]
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "minimumReleaseAge": "14 days",
+      "matchPackageNames": ["!please-behave/action"]
+    },
+    {
+      "description": "The release tooling is validated as a unit by the offline lifecycle test, so its packages are proposed together.",
+      "matchFileNames": ["actions/release/package.json"],
+      "matchPackageNames": ["semantic-release", "@semantic-release/**", "conventional-changelog-*", "conventional-commits-*"],
+      "groupName": "release tooling",
+      "rebaseWhen": "behind-base-branch"
+    },
+    {
+      "description": "Preset v10 needs changelog-writer 9, which only the betas of the notes generator and the commit analyzer bring. Hold it until those are stable.",
+      "matchFileNames": ["actions/release/package.json"],
+      "matchPackageNames": ["conventional-changelog-conventionalcommits"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}

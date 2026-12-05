@@ -1,0 +1,9 @@
+id = "why-artifacts"
+version = "1.2"
+name = "Why artifacts"
+description = "Why artifacts conform to the specification and their local references and contract resources resolve"
+enabled = true
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60

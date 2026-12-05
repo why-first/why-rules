@@ -1,0 +1,22 @@
+line-length = 140
+
+[lint]
+select = ["ALL"]
+ignore = [
+  "D",       # Require docstrings where they convey information the code cannot express.
+  "COM812",  # Ruff's formatter owns trailing comma placement.
+  "ISC001",  # Ruff's formatter can join string literals when it collapses lines.
+  "INP001",  # Rule, adapter and action directories are standalone scripts, not importable packages.
+  "CPY001",  # Personal projects carry their license in LICENSE, not in file headers.
+  "T201",    # Rules, adapters and actions report their result on stdout by design.
+  "S603",    # Scripts invoke git and other tools with controlled arguments on purpose.
+  "S607",    # Scripts resolve git and other trusted tools from PATH on purpose.
+  "PT009",   # Tests use unittest assertions; converting them to bare asserts adds churn without value.
+  "PT027",   # Tests use unittest's assertRaises; the repository declares no pytest dependency.
+  "TRY003",  # Failure messages are written where the failure occurs; exception subclasses per message add no value.
+  "EM101",   # Same as TRY003: inline literal messages keep the failure and its reason together.
+  "EM102",   # Same as TRY003: inline f-string messages keep the failure and its reason together.
+]
+
+[lint.per-file-ignores]
+"rules/checks/duplicate-code/check.py" = ["S314"]  # PMD generates the report locally and the rule rejects document types.

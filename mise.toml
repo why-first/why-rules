@@ -1,0 +1,27 @@
+include = [
+  "git::https://github.com/christianpflugradt/repository-catalog.git//rulesets/repository-conventions/mise.toml?ref=6182887d6a257505c017bd56f0a87ee31a6f454d",
+  "git::https://github.com/christianpflugradt/repository-catalog.git//rulesets/security/mise.toml?ref=17ac1df5666acca60b8d66f5e73e35f5d73cb6e8",
+  "git::https://github.com/christianpflugradt/repository-catalog.git//rulesets/open-source-software/mise.toml?ref=17ac1df5666acca60b8d66f5e73e35f5d73cb6e8",
+  "git::https://github.com/christianpflugradt/repository-catalog.git//rulesets/python/mise.toml?ref=a3f306e723bfddc0cb3b9e16cf97142c7f9d7a7e",
+  "rulesets/why/mise.toml",
+]
+
+[tools]
+"github:please-behave/cli" = "2.3.0"
+python = "3.15.2"
+
+[tasks.setup]
+description = "Prepare the repository for CI and offline Git hooks"
+run = "true"
+
+[tasks.test]
+description = "Run the unit tests of the Rules"
+run = "python3 -B .please/checks/python-tests/run.py"
+
+[tasks.format]
+description = "Format Python sources"
+run = "ruff format"
+
+[tasks.verify]
+description = "Run the deterministic checks used by CI"
+run = "GITHUB_REPOSITORY=why-first/why-rules please run --at check --checks-only"

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Repository file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "repository",
+    "linked"
+  ],
+  "properties": {
+    "repository": {
+      "$ref": "#/$defs/repository",
+      "description": "The repository containing this file."
+    },
+    "linked": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/repository"
+      },
+      "description": "Other repositories that this repository can reference. Aliases must also be unique across the entire file."
+    },
+    "code": {
+      "$ref": "#/$defs/patterns",
+      "description": "Glob patterns for the files that make up the product code, relative to the repository root. Components assign these files."
+    },
+    "tests": {
+      "$ref": "#/$defs/patterns",
+      "description": "Glob patterns for the test files, relative to the repository root. Test citations are read from these files."
+    },
+    "docs": {
+      "$ref": "#/$defs/patterns",
+      "description": "Glob patterns for the Markdown files that explain the product to readers, relative to the repository root. Tools may index them for search. Omit the property when there are none."
+    }
+  },
+  "$defs": {
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alias",
+        "source"
+      ],
+      "properties": {
+        "alias": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Stable name for this repository within its group."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^github:[A-Za-z0-9][A-Za-z0-9-]*/(?!\\.{1,2}$)[A-Za-z0-9_.-]+$",
+          "examples": [
+            "github:example-org/example-repo"
+          ]
+        }
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$))[A-Za-z0-9_.*?/-]+$"
+      }
+    }
+  }
+}

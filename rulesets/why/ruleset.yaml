@@ -1,0 +1,30 @@
+purpose: Verify that the Why of a repository follows the shared specification.
+audience: Repositories that choose to document their requirements, decisions, components or interfaces with Why.
+commonality: >-
+  Artifact structure, the repository file, reference rules, test citations and the ownership of code by components
+  are shared by all users of Why. The repository file says where code and tests live, so they can be verified
+  regardless of language or layout.
+rules:
+  - rule: why-artifacts
+    role: Validates artifact schemas, identifiers, local references and contract resources.
+  - rule: why-links
+    role: Validates the repository file, local Markdown links and checks cross-repository references against the file.
+  - rule: why-citations
+    role: Requires every active requirement to be cited by an @verifies marker in a test file or exempted.
+  - rule: component-consistency
+    role: Verifies ownership of every code file, Rust dependencies between components and requirement areas.
+admission:
+  - The rules verify shared expectations of the Why specification.
+  - Their verdicts are independent of the repository's implementation language, build and test systems, because the repository declares where code and tests live.
+  - A repository without code or tests passes the rules that need them, except that active requirements then need a test exemption.
+excluded:
+  - description: Dependency checks for languages other than Rust.
+    rationale: Their evidence depends on module systems that differ per ecosystem; ownership is still checked.
+complements:
+  - ruleset: repository-conventions
+    rationale: The general baseline applies regardless of how a repository documents its decisions.
+execution_points: >-
+  The checks run at pre-commit for early feedback, at pre-push before sharing
+  changes, and at check so CI can validate independently of local hooks.
+references:
+  - docs/why.md

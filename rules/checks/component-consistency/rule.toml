@@ -1,0 +1,9 @@
+id = "component-consistency"
+version = "2.0"
+name = "Component consistency"
+description = "Component ownership of code files, Rust dependencies between components and requirement areas match the repository"
+enabled = true
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60

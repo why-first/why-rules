@@ -1,0 +1,6 @@
+id = "why"
+version = "2.2"
+name = "Why docs"
+description = "Validate artifacts, links, test citations and component ownership in repositories that document with Why"
+run_at = ["pre-commit", "pre-push", "check"]
+rules = ["rules/checks/why-artifacts", "rules/checks/why-links", "rules/checks/why-citations", "rules/checks/component-consistency"]

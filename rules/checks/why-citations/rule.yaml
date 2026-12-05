@@ -1,0 +1,27 @@
+purpose: Keep every active requirement linked to a test that verifies it or to a stated reason why none does.
+problem: >-
+  Requirements that no test cites and nothing exempts cannot be traced to evidence, and citations of requirements
+  that do not exist are typos or leftovers. Recognizing citations by comment syntax would tie the check to a language.
+value: Every active requirement is either verified by a test or carries a concrete reason, in any language, with one marker.
+conditions:
+  - statement: Every requirement ID after an @verifies marker in a test file is defined in why/requirements.
+    rationale: A citation without a requirement is a typo or outdated.
+  - statement: Every active requirement is cited by at least one test file or has a test_exemption, and never has both.
+    rationale: Each requirement is proven by a test or has a stated reason why not, and the two statements must not contradict each other.
+  - statement: Test files are the files matched by the tests patterns of why/repository.yaml, or, without them, the files in a test directory or with a test file name.
+    rationale: The declaration is authoritative, and a convention is only the fallback for repositories that have not declared one.
+success_criteria:
+  - An unknown cited ID, an active requirement that is neither cited nor exempted, and a requirement that is both cited and exempted fail and are listed individually.
+  - Obsolete requirements are excluded from the obligation.
+  - A repository without requirements passes.
+  - A missing tool or an unreadable file is an ERROR.
+out_of_scope:
+  - description: Whether the assertions of a test exercise the requirement.
+  - description: Structure of requirement files and the validity of why/repository.yaml.
+    owner: why-artifacts
+limitations:
+  - The marker may stand anywhere on a line of a test file, so a string literal that contains it counts as a citation.
+  - Citations of requirements in other repositories are not recognized.
+placement: The Why ruleset makes the check opt-in for repositories using the specification.
+references:
+  - docs/why.md

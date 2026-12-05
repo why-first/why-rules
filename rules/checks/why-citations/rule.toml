@@ -1,0 +1,9 @@
+id = "why-citations"
+version = "1.0"
+name = "Why citations"
+description = "Every active requirement is cited by a test with an @verifies marker or carries a test exemption, and every cited requirement exists"
+enabled = true
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60
