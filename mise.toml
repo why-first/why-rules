@@ -26,7 +26,7 @@ run = "ruff format"
 description = "Format, then lint and type-check Python sources"
 run = [
   "mise run format",
-  "git ls-files -z '*.py' | xargs -0 -r ruff check --config .ruff.toml --no-fix --no-cache --",
+  "git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 -r ruff check --config .ruff.toml --no-fix --no-cache --",
   "basedpyright --warnings",
 ]
 
