@@ -15,6 +15,7 @@ success_criteria:
   - Schema violations, mismatched filenames, duplicate IDs, dangling local references and invalid contract resources fail.
   - A repository without Why passes, and other Why folders are outside the check.
   - Qualified references are accepted when they satisfy the schema for their field.
+  - An artifact that fails its schema still registers a readable ID, so only its own error is reported, not unknown references to it.
   - YAML parsing and tooling failures are reported as ERROR.
 out_of_scope:
   - description: The repository file, cross-repository targets and links in prose.

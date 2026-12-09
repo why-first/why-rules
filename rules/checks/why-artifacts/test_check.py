@@ -78,6 +78,13 @@ class WhyArtifactsTest(unittest.TestCase):
         self.requirement(description=[], decisions=["shared:REQ-0001"])
         self.verdict(1, ".description: expected string", ".decisions[0]: does not match")
 
+    def test_invalid_artifact_still_resolves_references_to_it(self) -> None:
+        self.write("why/components/COMP-0002.yaml", {**COMPONENT, "id": "COMP-0002", "scope": [{"Strava": "claim the token."}]})
+        self.component(depends_on=["COMP-0002"])
+        self.verdict(1, "COMP-0002.yaml.scope[0]: expected string")
+        result = subprocess.run([sys.executable, "-B", str(CHECK)], cwd=self.root, capture_output=True, text=True, check=False)
+        self.assertEqual(result.stderr.count("FAIL:"), 1, result.stderr)
+
     def test_id_must_match_filename(self) -> None:
         self.requirement(id="REQ-0002")
         self.verdict(1, "ID REQ-0002 does not match the file name")

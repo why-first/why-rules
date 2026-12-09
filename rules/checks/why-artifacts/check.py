@@ -209,6 +209,14 @@ def register_identifiers(path: Path, entries: list[dict[str, object]], identifie
         _ = identifiers.setdefault(identifier, path)
 
 
+def readable_entries(artifact: dict[str, object], kind: str) -> list[dict[str, object]]:
+    candidates = [artifact]
+    contracts = artifact.get("contracts")
+    if kind == "contract-index" and isinstance(contracts, list):
+        candidates.extend(cast("dict[str, object]", contract) for contract in as_list(contracts) if isinstance(contract, dict))
+    return [candidate for candidate in candidates if isinstance(candidate.get("id"), str)]
+
+
 @dataclass
 class Findings:
     errors: list[str] = field(default_factory=list)
@@ -224,6 +232,7 @@ def check_directory(directory: Path, kind: str, specification: Specification, fi
             continue
         artifact = load_yaml(path)
         if not specification.validate(specification.schemas[kind], artifact, str(path), errors, references):
+            register_identifiers(path, readable_entries(artifact, kind), identifiers, errors)
             continue
         entries = [artifact]
         if kind == "contract-index":
