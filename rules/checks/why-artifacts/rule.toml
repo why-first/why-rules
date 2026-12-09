@@ -1,5 +1,5 @@
 id = "why-artifacts"
-version = "1.3"
+version = "1.4"
 name = "Why artifacts"
 description = "Why artifacts conform to the specification and their local references and contract resources resolve"
 enabled = true

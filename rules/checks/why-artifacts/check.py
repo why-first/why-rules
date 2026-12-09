@@ -213,7 +213,7 @@ def readable_entries(artifact: dict[str, object], kind: str) -> list[dict[str, o
     candidates = [artifact]
     contracts = artifact.get("contracts")
     if kind == "contract-index" and isinstance(contracts, list):
-        candidates.extend(cast("dict[str, object]", contract) for contract in as_list(contracts) if isinstance(contract, dict))
+        candidates.extend(cast("dict[str, object]", contract) for contract in cast("list[object]", contracts) if isinstance(contract, dict))
     return [candidate for candidate in candidates if isinstance(candidate.get("id"), str)]
 
 
