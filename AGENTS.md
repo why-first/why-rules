@@ -12,6 +12,4 @@
 
 ## Validation
 
-- Run `mise install` and `mise run setup`, then `mise exec -- please sync --yes` to install the Git hooks. Keep them enabled.
-- Run the tests of the Rule you change (`python3 -B .please/checks/python-tests/run.py`) and `mise run format` before committing; the pre-push hook runs the full suite.
-- Renovate owns every pin. Never tag or publish without the owner's explicit instruction.
+- Test the Rule you change with `python3 -B rules/checks/<rule>/test_<name>.py`.

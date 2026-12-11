@@ -16,8 +16,7 @@ ref = "<FULL_REVIEWED_COMMIT_SHA>"
 
 Include `rulesets/why/mise.toml` in your `mise.toml` at the same commit (mise 2026.10 or newer), as
 `git::https://github.com/why-first/why-rules.git//rulesets/why/mise.toml?ref=<FULL_REVIEWED_COMMIT_SHA>`. Run
-`please sync` to resolve the import and install managed hooks. Run
-`please run --at check` to check the repository on demand.
+`please sync` to resolve the import and install managed hooks.
 
 ## Artifacts
 

@@ -37,7 +37,7 @@ include = [
 ]
 ```
 
-Run `please sync` to resolve the import and install the Git hooks, and `please run --at check` to check on demand. The rules need Git, Python 3.11 or newer, `yq` v4 and Pandoc; the mise include provides the last two.
+Run `please sync` to resolve the import and install the Git hooks. The rules need Git, Python 3.11 or newer, `yq` v4 and Pandoc; the mise include provides the last two.
 
 ## See it in use
 
