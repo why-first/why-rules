@@ -2,15 +2,17 @@
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path, PurePath
 from typing import Protocol, cast, final, override
+from unittest.mock import patch
 
 type Artifact = dict[str, object]
 
@@ -25,6 +27,8 @@ class ComponentCheck(Protocol):
     def static_root(self, pattern: str) -> str: ...
 
     def glob_regex(self, pattern: str) -> re.Pattern[str]: ...
+
+    def source_files(self, root: Path, source_roots: Iterable[PurePath], code: Collection[re.Pattern[str]]) -> dict[str, PurePath]: ...
 
     def check(
         self, root: Path, source_roots: Iterable[PurePath]
@@ -46,6 +50,18 @@ check = cast("ComponentCheck", load_module("component_check", SCRIPT))
 
 def component(identifier: str, files: Iterable[str], depends_on: Iterable[str] = ()) -> Artifact:
     return {"id": identifier, "name": identifier, "files": list(files), "depends_on": list(depends_on)}
+
+
+def git_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR"):
+        _ = env.pop(name, None)
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+    return env
+
+
+def git(root: Path, *args: str) -> None:
+    _ = subprocess.run(["git", *args], cwd=root, env=git_environment(), check=True)
 
 
 class GraphTests(unittest.TestCase):
@@ -73,6 +89,8 @@ class RepositoryTests(unittest.TestCase):
     @override
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        _ = cast("object", self.enterContext(patch.dict(os.environ, git_environment(), clear=True)))
+        git(self.root, "init", "--quiet", "--template=")
         self.file("Cargo.toml", '[package]\nname = "demo-app"\n')
         self.file("src/lib.rs", "pub mod a;\npub mod b;\n")
         self.file("src/a.rs", "use crate::b;\n")
@@ -182,6 +200,36 @@ class RepositoryTests(unittest.TestCase):
         self.file("web/src/extra.ts")
         self.assert_error("web/src/extra.ts", "no component", roots=("src", "web/src"))
 
+    def test_last_overlapping_source_root_wins(self) -> None:
+        self.file("index.html")
+        for patterns, rust_root in [
+            (("index.html", "src/**"), Path("src")),
+            (("src/**", "index.html"), Path()),
+        ]:
+            roots = [Path(check.static_root(pattern)) for pattern in patterns]
+            files = check.source_files(self.root, roots, [check.glob_regex(pattern) for pattern in patterns])
+            self.assertEqual(files, {"index.html": Path(), "src/a.rs": rust_root, "src/b.rs": rust_root, "src/lib.rs": rust_root})
+
+    def test_ignored_code_only_counts_when_tracked(self) -> None:
+        self.file(".gitignore", "src/generated/\n")
+        self.file("src/generated/ignored.rs")
+        roots = [Path("src")]
+        code = [check.glob_regex("src/**/*.rs")]
+        self.assertNotIn("src/generated/ignored.rs", check.source_files(self.root, roots, code))
+        git(self.root, "add", "--force", "src/generated/ignored.rs")
+        self.assertIn("src/generated/ignored.rs", check.source_files(self.root, roots, code))
+        (self.root / "src/generated/ignored.rs").unlink()
+        self.assertNotIn("src/generated/ignored.rs", check.source_files(self.root, roots, code))
+
+    def test_invalid_artifact_reports_its_path(self) -> None:
+        path = "why/components/COMP-0002.yaml"
+        for content in ("files: [", "[]\n", "", "{}\n---\n{}\n"):
+            with self.subTest(content=content):
+                self.file(path, content)
+                with self.assertRaises((RuntimeError, TypeError, ValueError)) as error:
+                    _ = self.errors()
+                self.assertIn(path, str(error.exception))
+
     def test_a_requirement_without_area_fails(self) -> None:
         self.write({"id": "REQ-0002", "name": "R"}, "requirements")
         self.assert_error("REQ-0002", "no area")
@@ -203,7 +251,9 @@ class RunTests(unittest.TestCase):
             _ = (Path(root) / "why/repository.yaml").write_text(
                 "repository: {alias: current, source: github:example-org/current}\nlinked: []\n" + declaration, encoding="utf-8"
             )
-        return subprocess.run([sys.executable, "-B", str(SCRIPT)], cwd=root, capture_output=True, text=True, check=False)
+        return subprocess.run(
+            [sys.executable, "-B", str(SCRIPT)], cwd=root, env=git_environment(), capture_output=True, text=True, check=False
+        )
 
     def test_no_code_patterns_declared_does_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -215,6 +265,7 @@ class RunTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("yq"), "yq is required to read YAML")
     def test_a_violation_fails_with_exit_1(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
+            git(Path(directory), "init", "--quiet", "--template=")
             (Path(directory) / "src").mkdir()
             _ = (Path(directory) / "src/a.rs").write_text("")
             result = self.run_check(directory, "code: [src/**]\n")
@@ -225,6 +276,7 @@ class RunTests(unittest.TestCase):
     def test_declared_patterns_select_code_and_tests(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            git(root, "init", "--quiet", "--template=")
             (root / "src").mkdir()
             _ = (root / "src/a.rs").write_text("")
             _ = (root / "src/notes.txt").write_text("")

@@ -5,7 +5,7 @@ problem: >-
   requirements lose the grouping that makes them navigable.
 value: The component map stays complete and current, and every requirement can be found by its area.
 conditions:
-  - statement: Every file matched by the code patterns of why/repository.yaml, except test files, and every file the Rust sources embed at compile time belongs to exactly one component.
+  - statement: Every tracked or non-ignored untracked file matched by the code patterns of why/repository.yaml, except test files, and every file the Rust sources embed at compile time belongs to exactly one component.
     rationale: Ownership must be complete and unambiguous, and the compiled product is what components describe.
   - statement: Every file a component lists exists and belongs to that compiled product.
     rationale: A listed file that is not compiled is stale or misplaced.

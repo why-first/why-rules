@@ -70,8 +70,8 @@ Obsolete requirements are excluded. A repository without requirements passes.
 `component-consistency` applies when `why/repository.yaml` lists `code` patterns; without them the
 check passes and does nothing.
 
-1. Every file matched by `code` and every file the Rust sources embed at compile time belongs to
-   exactly one component's `files`. Embedded files come from `include_str!`, `include_bytes!`
+1. Every repository file matched by `code` and every file the Rust sources embed at compile time
+   belongs to exactly one component's `files`. Embedded files come from `include_str!`, `include_bytes!`
    (relative to the source file) and `sqlx::migrate!`, which embeds the `.sql` files of its migrations
    directory (`migrations` unless named) next to the nearest `Cargo.toml`. This includes files below
    `why/contracts` that the code embeds. An embedded file that does not exist returns FAIL, so a file
@@ -81,8 +81,10 @@ check passes and does nothing.
    source, in both directions, expressed between components. Dependencies come from `crate::` paths,
    the items `lib.rs` re-exports and, for a `main.rs` directly below a source root, the library crate
    name from `Cargo.toml`. A source root is the directory in which a `code` pattern starts, such as
-   `src` for `src/**`, and a module is the first path segment below it. Components that own no Rust
-   module get ownership checks only. Mutual dependencies are printed as a note and do not fail.
+   `src` for `src/**`. The Rule matches code patterns against tracked and non-ignored untracked files.
+   If source roots overlap, the last matching root in declaration order wins. A module is the first
+   path segment below its source root. Components that own no Rust module get ownership checks only.
+   Mutual dependencies are printed as a note and do not fail.
 4. Every requirement in `why/requirements` has a non-empty `area`, a free string chosen by the repository.
 
 Test files are not part of the compiled product: the files matched by `tests`, or, without it, files

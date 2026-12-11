@@ -2,6 +2,7 @@
 
 import fnmatch
 import json
+import os
 import re
 import subprocess
 import sys
@@ -36,21 +37,30 @@ def find_all(pattern: str | re.Pattern[str], text: str, flags: int = 0) -> list[
     return cast("list[str]", re.findall(pattern, text, flags))
 
 
-def load_yaml(path: Path) -> Artifact:
-    result = subprocess.run(["yq", "-o=json", "-I=0", ".", str(path)], capture_output=True, text=True, check=False)
+def load_yaml_batch(paths: list[Path]) -> dict[Path, Artifact]:
+    if not paths:
+        return {}
+    result = subprocess.run(
+        ["yq", "-o=json", "-I=0", '{"path": filename, "document": .}', *(str(path) for path in paths)],
+        capture_output=True,
+        check=False,
+    )
     if result.returncode:
-        raise RuntimeError(f"yq failed for {path}: {result.stderr.strip()}")
-    document = cast("object", json.loads(result.stdout))
-    match document:
-        case dict():
-            return cast("Artifact", document)
-        case _:
-            raise ValueError(f"{path} is not a YAML mapping")
-
-
-def load_artifacts(root: Path, folder: str, prefix: str) -> dict[str, Artifact]:
-    """Load every artifact of a kind. Their structure is validated by the why-artifacts Rule."""
-    return {path.stem: load_yaml(path) for path in sorted((root / "why" / folder).glob(f"{prefix}-*.yaml"))}
+        raise RuntimeError(f"yq failed: {os.fsdecode(result.stderr).strip()}")
+    documents: dict[Path, Artifact] = {}
+    for line in result.stdout.splitlines():
+        entry = cast("Artifact", json.loads(line))
+        path = Path(cast("str", entry["path"]))
+        document = entry["document"]
+        if not isinstance(document, dict):
+            raise TypeError(f"{path} is not a YAML mapping")
+        if path in documents:
+            raise ValueError(f"{path} contains more than one YAML document")
+        documents[path] = cast("Artifact", document)
+    for path in paths:
+        if path not in documents:
+            raise ValueError(f"{path} contains no YAML document")
+    return documents
 
 
 def glob_regex(pattern: str) -> re.Pattern[str]:
@@ -99,20 +109,25 @@ def is_test_file(relative: PurePath) -> bool:
 def source_files(
     root: Path, source_roots: Iterable[PurePath], code: Collection[re.Pattern[str]] = (), tests: Collection[re.Pattern[str]] = ()
 ) -> dict[str, PurePath]:
-    """Map each non-test code file, relative to the repository, to its source root.
-    Declared code patterns select the files and declared test patterns exclude them; without them every file
-    below a source root counts and test files follow the conventions."""
+    """Map each non-test code file to the last source root it qualifies for."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root, capture_output=True, check=False
+    )
+    if listing.returncode:
+        raise RuntimeError(f"git could not list the repository files: {os.fsdecode(listing.stderr).strip()}")
+    candidates: list[PurePosixPath] = []
+    for relative in {os.fsdecode(name) for name in listing.stdout.split(b"\0") if name}:
+        if (code and not any(expression.match(relative) for expression in code)) or any(expression.match(relative) for expression in tests):
+            continue
+        path = PurePosixPath(relative)
+        if (root / path).is_file():
+            candidates.append(path)
+    candidates.sort()
     files: dict[str, PurePath] = {}
     for source_root in source_roots:
-        for path in sorted((root / source_root).rglob("*")):
-            relative = path.relative_to(root).as_posix()
-            if not path.is_file() or (code and not any(expression.match(relative) for expression in code)):
-                continue
-            is_test = (
-                any(expression.match(relative) for expression in tests) if tests else is_test_file(path.relative_to(root / source_root))
-            )
-            if not is_test:
-                files[relative] = source_root
+        for path in candidates:
+            if path.is_relative_to(source_root) and (tests or not is_test_file(path.relative_to(source_root))):
+                files[path.as_posix()] = source_root
     return files
 
 
@@ -280,8 +295,11 @@ def check(
     root: Path, source_roots: Iterable[PurePath], code: Collection[re.Pattern[str]] = (), tests: Collection[re.Pattern[str]] = ()
 ) -> tuple[dict[str, Artifact], dict[str, Artifact], list[str], list[str]]:
     root = root.resolve()
-    requirements = load_artifacts(root, "requirements", "REQ")
-    components = load_artifacts(root, "components", "COMP")
+    requirement_paths = sorted((root / "why/requirements").glob("REQ-*.yaml"))
+    component_paths = sorted((root / "why/components").glob("COMP-*.yaml"))
+    documents = load_yaml_batch(requirement_paths + component_paths)
+    requirements = {path.stem: documents[path] for path in requirement_paths}
+    components = {path.stem: documents[path] for path in component_paths}
     files = source_files(root, source_roots, code, tests)
     embedded, errors = embedded_files(root, files)
     owner, ownership_errors = check_ownership(components, set(files) | embedded, root)
@@ -291,7 +309,8 @@ def check(
 
 def main() -> None:
     root = Path.cwd().resolve()
-    declaration = load_yaml(root / REPOSITORY_FILE) if (root / REPOSITORY_FILE).is_file() else {}
+    repository_file = root / REPOSITORY_FILE
+    declaration = load_yaml_batch([repository_file])[repository_file] if repository_file.is_file() else {}
     patterns = cast("list[str]", declaration.get("code", []))
     source_roots = parse_roots(root, patterns)
     if not source_roots:
