@@ -3,11 +3,12 @@ problem: >-
   Without this check a broken Rule script goes unnoticed
   until consumers importing the ruleset hit it.
 value: >-
-  One command runs every test of the repository without a test framework, and
-  each suite stays isolated from the others.
+  One command runs every suite concurrently to shorten the pre-push check.
 conditions:
   - statement: Every test_*.py file under rules is run as a script in its own Python interpreter.
     rationale: Each suite stays limited to one Rule, as the repository guidelines require (derived from AGENTS.md, not stated in the code).
+  - statement: The runner captures and prints the full output of each suite as a single block.
+    rationale: Output from concurrent suites stays readable.
   - statement: A test file that exits with a nonzero code fails the Rule, and the message names the file.
     rationale: The failing suite is found without searching the output.
   - statement: A crash of the runner itself is an ERROR, not a FAIL.

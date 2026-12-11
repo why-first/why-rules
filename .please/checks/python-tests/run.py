@@ -2,15 +2,27 @@
 
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+
+def run_test(test: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-B", str(test)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", check=False
+    )
 
 
 def main() -> int:
     tests = sorted(Path("rules").rglob("test_*.py"))
-    failed = [str(test) for test in tests if subprocess.run([sys.executable, "-B", str(test)], check=False).returncode != 0]
-    for test in failed:
-        print(f"FAIL: {test}", file=sys.stderr)
-    return 1 if failed else 0
+    failed = False
+    with ThreadPoolExecutor() as executor:
+        for test, result in zip(tests, executor.map(run_test, tests), strict=True):
+            if result.stdout:
+                print(result.stdout, end="" if result.stdout.endswith("\n") else "\n", file=sys.stderr)
+            if result.returncode != 0:
+                print(f"FAIL: {test}", file=sys.stderr)
+                failed = True
+    return int(failed)
 
 
 if __name__ == "__main__":

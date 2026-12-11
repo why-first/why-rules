@@ -1,5 +1,5 @@
 id = "python-tests"
-version = "1.1"
+version = "1.2"
 name = "Python tests"
 description = "Unit tests of the Rules pass"
 run_at = ["pre-push", "check"]
