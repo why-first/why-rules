@@ -4,10 +4,13 @@ import json
 import os
 import posixpath
 import re
+import stat
 import subprocess
 import sys
 from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import cast, final, override
@@ -20,6 +23,7 @@ ARTIFACT = re.compile(r"why/(?:(?:requirements|decisions|components)/[^/]+\.yaml
 JSON_TYPES: dict[str, type] = {"object": dict, "array": list, "string": str}
 LINK_ATTRIBUTES = {"a": "href", "img": "src"}
 MIN_PATH_PARTS = 3
+PANDOC_THREADS = 8
 
 type Schema = dict[str, object]
 
@@ -61,6 +65,26 @@ def load_yaml(path: Path, *, declaration: bool = False) -> object:
         raise RuntimeError(f"{path}: expected one YAML document with unique keys") from None
 
 
+def load_yaml_batch(paths: list[Path]) -> dict[Path, object]:
+    """Read the files with one yq call; files that are not exactly one valid document are left for load_yaml."""
+    if not paths:
+        return {}
+    result = subprocess.run(
+        ["yq", "-o=json", "-I=0", "(filename, .)", *(path.as_posix() for path in paths)], capture_output=True, check=False
+    )
+    if result.returncode:
+        return {}
+    lines = result.stdout.decode("utf-8").splitlines()
+    documents: dict[str, list[object]] = {}
+    try:
+        for name, document in zip(lines[::2], lines[1::2], strict=True):
+            found = cast("object", json.loads(document, object_pairs_hook=unique_keys))
+            documents.setdefault(cast("str", json.loads(name)), []).append(found)
+    except ValueError:
+        return {}
+    return {path: found[0] for path in paths if len(found := documents.get(path.as_posix(), [])) == 1}
+
+
 def validate_object(schema: Schema, value: dict[str, object], location: str, definitions: Schema) -> None:
     properties = as_dict(schema["properties"])
     if set(as_list(schema["required"])) - value.keys():
@@ -100,9 +124,9 @@ def normalized_source(source: object) -> str:
     return str(source).removeprefix("github:").lower()
 
 
-def read_declaration() -> tuple[str, dict[str, str]]:
+def read_declaration(loaded: dict[Path, object]) -> tuple[str, dict[str, str]]:
     schema = load_schema("repository")
-    declaration = as_dict(load_yaml(DECLARATION, declaration=True))
+    declaration = as_dict(loaded[DECLARATION] if DECLARATION in loaded else load_yaml(DECLARATION, declaration=True))
     validate(schema, declaration, str(DECLARATION), as_dict(schema["$defs"]))
     own = as_dict(declaration["repository"])
     linked: dict[str, str] = {}
@@ -167,13 +191,29 @@ def markdown(path: Path) -> Document:
     return Document(result.stdout.decode("utf-8"))
 
 
+def markdown_documents(paths: list[Path]) -> dict[Path, Document]:
+    with ThreadPoolExecutor(max_workers=PANDOC_THREADS) as pool:
+        return dict(zip(paths, pool.map(markdown, paths), strict=True))
+
+
 def snapshot() -> set[Path]:
     listing = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True, check=False)
     if listing.returncode:
         raise RuntimeError("git could not list the repository files")
     root = Path.cwd()
     paths = {Path(os.fsdecode(name)) for name in listing.stdout.split(b"\0") if name}
-    return {path for path in paths if not path.is_symlink() and path.resolve().is_relative_to(root) and path.exists()}
+
+    @cache
+    def inside(directory: Path) -> bool:
+        return directory.resolve().is_relative_to(root)
+
+    def regular(path: Path) -> bool:
+        try:
+            return not stat.S_ISLNK(path.lstat().st_mode) and inside(path.parent)
+        except OSError:
+            return False
+
+    return {path for path in paths if regular(path)}
 
 
 def strings(value: object) -> Iterator[str]:
@@ -283,21 +323,22 @@ def check_aliases(texts: dict[Path, Iterable[str]], linked: dict[str, str]) -> t
 
 def check() -> tuple[list[str], int]:
     paths = snapshot()
+    artifacts = [path for path in sorted(paths) if ARTIFACT.fullmatch(path.as_posix()) and path.is_file()]
+    loaded = load_yaml_batch([DECLARATION, *artifacts] if DECLARATION in paths else artifacts)
     own, linked = None, {}
     if DECLARATION in paths:
         try:
-            own, linked = read_declaration()
+            own, linked = read_declaration(loaded)
         except InvalidDeclarationError as error:
             return [str(error)], 0
     elif DECLARATION.is_symlink():
         return [f"{DECLARATION}: expected a local YAML file"], 0
 
-    documents = {path: markdown(path) for path in sorted(paths) if path.suffix.lower() in MARKDOWN and path.is_file()}
+    documents = markdown_documents([path for path in sorted(paths) if path.suffix.lower() in MARKDOWN and path.is_file()])
     errors, used_sources = check_links(documents, paths, own, linked)
     texts: dict[Path, Iterable[str]] = {path: document.text for path, document in documents.items()}
-    for path in sorted(paths):
-        if ARTIFACT.fullmatch(path.as_posix()) and path.is_file():
-            texts[path] = strings(load_yaml(path))
+    for path in artifacts:
+        texts[path] = strings(loaded[path] if path in loaded else load_yaml(path))
 
     alias_errors, used_aliases = check_aliases(texts, linked)
     errors.extend(alias_errors)

@@ -179,6 +179,26 @@ class WhyLinksTest(unittest.TestCase):
         )
         self.verdict(0)
 
+    def test_invalid_yaml_among_valid_files_is_named(self) -> None:
+        self.declare()
+        self.write("why/requirements/REQ-0001.yaml", "id: REQ-0001\n")
+        self.write("why/requirements/REQ-0002.yaml", "a: [\n")
+        self.write("why/requirements/REQ-0003.yaml", "id: REQ-0003\n")
+        self.verdict(2, "ERROR: why/requirements/REQ-0002.yaml: yq could not parse YAML")
+
+    def test_multi_document_and_duplicate_key_files_are_named(self) -> None:
+        self.declare()
+        self.write("why/requirements/REQ-0001.yaml", "id: REQ-0001\n")
+        self.write("why/decisions/DEC-0001.yaml", "a: 1\n---\nb: 2\n")
+        self.verdict(2, "ERROR: why/decisions/DEC-0001.yaml: expected one YAML document with unique keys")
+        self.write("why/decisions/DEC-0001.yaml", "a: 1\na: 2\n")
+        self.verdict(2, "ERROR: why/decisions/DEC-0001.yaml: expected one YAML document with unique keys")
+
+    def test_artifact_text_is_checked_for_aliases(self) -> None:
+        self.declare()
+        self.write("why/requirements/REQ-0001.yaml", "text: see shared:DEC-0001\n")
+        self.verdict(1, "undeclared Why alias shared")
+
     def test_missing_tools_are_errors(self) -> None:
         self.verdict(2, "ERROR: missing file or tool: git", env=dict(self.env, PATH=""))
 
