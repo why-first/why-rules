@@ -64,12 +64,28 @@ def unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def load_yaml(path: Path) -> dict[str, object]:
-    result = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=path.read_bytes(), capture_output=True, check=False)
+def load_yaml_batch(paths: list[Path]) -> dict[Path, bytes]:
+    if not paths:
+        return {}
+    result = subprocess.run(["yq", "-o=json", "-I=0", "(fileIndex, .)", *paths], capture_output=True, check=False)
     if result.returncode:
-        raise RuntimeError(f"{path}: yq could not parse YAML")
+        return {}
+    # Keep the original JSON for per-file validation, including duplicate keys.
+    lines = result.stdout.splitlines()
+    documents: dict[Path, list[bytes]] = {path: [] for path in paths}
+    for index, document in zip(lines[::2], lines[1::2], strict=True):
+        documents[paths[int(index)]].append(document)
+    return {path: b"\n".join(parts) or b"null" for path, parts in documents.items()}
+
+
+def load_yaml(path: Path, document: bytes | None) -> dict[str, object]:
+    if document is None:
+        result = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=path.read_bytes(), capture_output=True, check=False)
+        if result.returncode:
+            raise RuntimeError(f"{path}: yq could not parse YAML")
+        document = result.stdout
     try:
-        return as_dict(cast("object", json.loads(result.stdout, object_pairs_hook=unique_keys)))
+        return as_dict(cast("object", json.loads(document, object_pairs_hook=unique_keys)))
     except ValueError:
         raise ValueError(f"{path}: expected a single YAML document with unique mapping keys") from None
 
@@ -224,22 +240,17 @@ class Findings:
     identifiers: dict[str, Path] = field(default_factory=dict)
 
 
-def check_directory(directory: Path, kind: str, specification: Specification, findings: Findings) -> None:
+def check_artifact(path: Path, kind: str, artifact: dict[str, object], specification: Specification, findings: Findings) -> None:
     errors, references, identifiers = findings.errors, findings.references, findings.identifiers
-    for path in artifact_paths(directory, kind):
-        if not stat.S_ISREG(mode(path)):
-            errors.append(f"{path}: expected a local YAML file")
-            continue
-        artifact = load_yaml(path)
-        if not specification.validate(specification.schemas[kind], artifact, str(path), errors, references):
-            register_identifiers(path, readable_entries(artifact, kind), identifiers, errors)
-            continue
-        entries = [artifact]
-        if kind == "contract-index":
-            entries.extend(check_contracts(path, artifact, errors))
-        elif path.stem != artifact["id"]:
-            errors.append(f"{path}: ID {artifact['id']} does not match the file name")
-        register_identifiers(path, entries, identifiers, errors)
+    if not specification.validate(specification.schemas[kind], artifact, str(path), errors, references):
+        register_identifiers(path, readable_entries(artifact, kind), identifiers, errors)
+        return
+    entries = [artifact]
+    if kind == "contract-index":
+        entries.extend(check_contracts(path, artifact, errors))
+    elif path.stem != artifact["id"]:
+        errors.append(f"{path}: ID {artifact['id']} does not match the file name")
+    register_identifiers(path, entries, identifiers, errors)
 
 
 def check() -> tuple[list[str], int]:
@@ -251,6 +262,7 @@ def check() -> tuple[list[str], int]:
 
     specification = Specification()
     findings = Findings()
+    artifacts: dict[Path, str] = {}
     for folder, kind in ARTIFACTS.items():
         directory = root / folder
         if not mode(directory):
@@ -258,7 +270,14 @@ def check() -> tuple[list[str], int]:
         if not stat.S_ISDIR(mode(directory)):
             findings.errors.append(f"{directory}: expected a local directory")
             continue
-        check_directory(directory, kind, specification, findings)
+        for path in artifact_paths(directory, kind):
+            if stat.S_ISREG(mode(path)):
+                artifacts[path] = kind
+            else:
+                findings.errors.append(f"{path}: expected a local YAML file")
+    documents = load_yaml_batch(list(artifacts))
+    for path, kind in artifacts.items():
+        check_artifact(path, kind, load_yaml(path, documents.get(path)), specification, findings)
     findings.errors.extend(
         f"{location}: unknown local reference {reference}"
         for location, reference in findings.references
@@ -273,7 +292,7 @@ def main() -> int:
     except FileNotFoundError as error:
         print(f"ERROR: missing file or tool: {cast('str | None', error.filename)}", file=sys.stderr)
         return 2
-    except (RuntimeError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2
     except Exception as error:  # Technical errors must return 2.

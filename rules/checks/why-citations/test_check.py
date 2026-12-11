@@ -97,6 +97,14 @@ class WhyCitationsTest(unittest.TestCase):
     def test_without_requirements_passes(self) -> None:
         self.verdict(0, "PASS")
 
+    def test_invalid_yaml_among_valid_requirements_names_the_file(self) -> None:
+        self.requirement()
+        self.requirement(3)
+        for invalid, message in (("[malformed", "yq could not parse YAML"), ("a: 1\n---\nb: 2\n", "Extra data")):
+            with self.subTest(invalid=invalid):
+                self.write("why/requirements/REQ-0002.yaml", invalid)
+                self.verdict(2, f"why/requirements/REQ-0002.yaml: {message}")
+
 
 if __name__ == "__main__":
     _ = unittest.main()

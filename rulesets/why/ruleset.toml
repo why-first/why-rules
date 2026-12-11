@@ -1,5 +1,5 @@
 id = "why"
-version = "2.6"
+version = "2.7"
 name = "Why docs"
 description = "Validate artifacts, links, test citations and component ownership in repositories that document with Why"
 run_at = ["pre-commit", "pre-push", "check"]

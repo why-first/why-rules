@@ -5,6 +5,7 @@ the [Why specification](https://github.com/why-first/why/blob/main/spec/README.m
 The blocking `why-artifacts`, `why-links`, `why-citations` and `component-consistency` checks read the
 working tree at `pre-commit`, `pre-push` and `check`. They run offline with bundled schemas and use Git,
 Python 3.11+, Mike Farah's `yq` v4 and Pandoc on `PATH`.
+`why-artifacts` and `why-citations` batch YAML reads per check and identify the file when parsing fails.
 
 ```toml
 [[imports]]

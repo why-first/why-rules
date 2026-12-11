@@ -167,6 +167,12 @@ class WhyArtifactsTest(unittest.TestCase):
         self.write("why/decisions/DEC-0001.yaml", "[malformed")
         self.verdict(2, "yq could not parse YAML")
 
+    def test_invalid_yaml_among_valid_artifacts_names_the_file(self) -> None:
+        self.requirement()
+        self.write("why/requirements/REQ-0002.yaml", "[malformed")
+        self.write("why/requirements/REQ-0003.yaml", {**REQUIREMENT, "id": "REQ-0003"})
+        self.verdict(2, "why/requirements/REQ-0002.yaml: yq could not parse YAML")
+
     def test_multiple_yaml_documents_and_duplicate_keys_are_errors(self) -> None:
         for invalid in ("name: first\nname: second\n", "---\nfirst: 1\n---\nsecond: 2\n"):
             with self.subTest(invalid=invalid):

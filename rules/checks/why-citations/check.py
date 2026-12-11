@@ -16,11 +16,29 @@ TEST_DIRECTORIES = {"test", "tests", "__tests__", "spec", "specs"}
 TEST_NAME = re.compile(r"(^test_|_test\.|Tests?\.|\.(test|spec)\.)")
 
 
-def load_yaml(path: Path) -> dict[str, object]:
-    result = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=path.read_bytes(), capture_output=True, check=False)
+def load_yaml_batch(paths: list[Path]) -> dict[Path, bytes]:
+    if not paths:
+        return {}
+    result = subprocess.run(["yq", "-o=json", "-I=0", "(fileIndex, .)", *paths], capture_output=True, check=False)
     if result.returncode:
-        raise RuntimeError(f"{path}: yq could not parse YAML")
-    document = cast("object", json.loads(result.stdout))
+        return {}
+    lines = result.stdout.splitlines()
+    documents: dict[Path, list[bytes]] = {path: [] for path in paths}
+    for index, document in zip(lines[::2], lines[1::2], strict=True):
+        documents[paths[int(index)]].append(document)
+    return {path: b"\n".join(parts) or b"null" for path, parts in documents.items()}
+
+
+def load_yaml(path: Path, data: bytes | None) -> dict[str, object]:
+    if data is None:
+        result = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=path.read_bytes(), capture_output=True, check=False)
+        if result.returncode:
+            raise RuntimeError(f"{path}: yq could not parse YAML")
+        data = result.stdout
+    try:
+        document = cast("object", json.loads(data))
+    except json.JSONDecodeError as error:
+        raise json.JSONDecodeError(f"{path}: {error.msg}", error.doc, error.pos) from None
     return cast("dict[str, object]", document) if isinstance(document, dict) else {}
 
 
@@ -46,9 +64,8 @@ def repository_files() -> list[Path]:
     return sorted({Path(name.decode()) for name in listing.stdout.split(b"\0") if name})
 
 
-def test_files(files: list[Path]) -> tuple[list[Path], bool]:
+def test_files(files: list[Path], declared: object) -> tuple[list[Path], bool]:
     """The declared test files, or the conventional ones, and whether the declaration was used."""
-    declared = load_yaml(REPOSITORY_FILE).get("tests") if REPOSITORY_FILE.is_file() else None
     patterns = [str(pattern) for pattern in cast("list[object]", declared)] if isinstance(declared, list) and declared else []
     if patterns:
         expressions = [glob_regex(pattern) for pattern in patterns]
@@ -79,12 +96,16 @@ def citations(paths: list[Path]) -> dict[str, list[str]]:
 
 def check() -> tuple[list[str], list[str], int]:
     directory = Path("why/requirements")
-    requirements: dict[str, dict[str, object]] = {}
-    for path in sorted(directory.glob("REQ-*.yaml")) if directory.is_dir() else []:
-        requirements[path.stem] = load_yaml(path)
-    if not requirements:
+    requirement_paths = sorted(directory.glob("REQ-*.yaml")) if directory.is_dir() else []
+    if not requirement_paths:
         return [], [], 0
-    paths, declared = test_files(repository_files())
+    has_repository_file = REPOSITORY_FILE.is_file()
+    yaml_paths = [*requirement_paths, REPOSITORY_FILE] if has_repository_file else requirement_paths
+    documents = load_yaml_batch(yaml_paths)
+    requirements = {path.stem: load_yaml(path, documents.get(path)) for path in requirement_paths}
+    files = repository_files()
+    declaration = load_yaml(REPOSITORY_FILE, documents.get(REPOSITORY_FILE)) if has_repository_file else {}
+    paths, declared = test_files(files, declaration.get("tests"))
     cited = citations(paths)
     errors = [
         f"{where}: cites unknown requirement {identifier}"
