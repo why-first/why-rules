@@ -12,6 +12,16 @@ on:
       - 'rulesets/**/ruleset.yaml'
       - '.please/config.toml'
       - '.github/workflows/register-rules.yml'
+  pull_request:
+    paths:
+      - '.please/checks/**/rule.toml'
+      - '.please/checks/**/rule.yaml'
+      - 'rules/checks/**/rule.toml'
+      - 'rules/checks/**/rule.yaml'
+      - 'rulesets/**/ruleset.toml'
+      - 'rulesets/**/ruleset.yaml'
+      - '.please/config.toml'
+      - '.github/workflows/register-rules.yml'
   workflow_dispatch:
 
 permissions:
