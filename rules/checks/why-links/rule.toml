@@ -1,5 +1,5 @@
 id = "why-links"
-version = "2.3"
+version = "2.4"
 name = "Why links"
 description = "Local documentation links resolve and cross-repository references match the repository file"
 enabled = true
