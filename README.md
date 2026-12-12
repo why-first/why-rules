@@ -1,5 +1,7 @@
 # Why Rules
 
+[![build](https://github.com/why-first/why-rules/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/why-first/why-rules/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache%202.0-3949ab.svg)](https://opensource.org/licenses/Apache-2.0)
+
 **A [Please Behave](https://github.com/please-behave/cli) ruleset that checks whether a repository keeps to the [Why specification](https://github.com/why-first/why).**
 
 [Why](https://github.com/why-first/why) keeps requirements, decisions and components as structured files in a `why/` folder next to the code. Please Behave runs rules at Git hooks and in CI. This repository connects the two: import the ruleset and every commit and push verifies that the documentation is valid, linked, cited by tests and consistent with the code.
