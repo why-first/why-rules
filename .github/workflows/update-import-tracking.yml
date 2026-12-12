@@ -22,7 +22,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: true # The job token publishes tracking branches only.
-      - uses: christianpflugradt/repository-catalog/actions/import-tracking@3295310320c87757cab328de344e3e059b22f08c # updates/actions/import-tracking
+      - uses: christianpflugradt/repository-catalog/actions/import-tracking@e99919486fadca67d04641626ddd5f5597d4c269 # updates/actions/import-tracking
         with:
           require: ci.yml
           require-if-run: register-rules.yml
