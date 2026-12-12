@@ -49,7 +49,7 @@ the [specification](https://github.com/why-first/why/blob/main/spec/README.md#re
 Aliases must be unique across the file. Use an alias from the `linked` list for every
 qualified reference in Markdown or a Why artifact. GitHub links to the same owner must name
 the current repository or a linked repository. Each linked entry must be used by a qualified
-reference or a link to its declared source. The `code`, `tests` and `docs` lists are validated against
+reference or a link to its declared source. The `code`, `tests` and `docs` lists and `hub_degree` are validated against
 the schema; the checks below use `code` and `tests`, and other tools such as the Why MCP use `docs`.
 
 Without the file, local links still need to resolve and qualified references fail. Links to

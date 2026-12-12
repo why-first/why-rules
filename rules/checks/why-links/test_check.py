@@ -145,11 +145,20 @@ class WhyLinksTest(unittest.TestCase):
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ntests: [/src/**]\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ncode: [../src/**]\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ntests: [src/**, src/**]\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\nhub_degree: 0\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\nhub_degree: many\n",
             "repository: [\n",
         ):
             with self.subTest(content=content):
                 self.write("why/repository.yaml", content)
                 self.verdict(1, "FAIL")
+
+    def test_hub_degree_is_accepted(self) -> None:
+        self.write(
+            "why/repository.yaml",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\nhub_degree: 13\n",
+        )
+        self.verdict(0)
 
     def test_local_links_and_anchors_resolve(self) -> None:
         self.write(

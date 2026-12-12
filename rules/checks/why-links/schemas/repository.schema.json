@@ -31,6 +31,11 @@
     "docs": {
       "$ref": "#/$defs/patterns",
       "description": "Glob patterns for the Markdown files that explain the product to readers, relative to the repository root. Tools may index them for search. Omit the property when there are none."
+    },
+    "hub_degree": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The number of relations beyond which a tool treats an artifact as a hub and lists its relations in a summary instead of in full. Omit the property to use the default of the tool."
     }
   },
   "$defs": {

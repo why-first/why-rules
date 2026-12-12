@@ -20,7 +20,7 @@ SCHEMAS = Path(__file__).resolve().parent / "schemas"
 DECLARATION = Path("why/repository.yaml")
 MARKDOWN = {".md", ".markdown"}
 ARTIFACT = re.compile(r"why/(?:(?:requirements|decisions|components)/[^/]+\.yaml|contracts/[^/]+/api\.yaml)")
-JSON_TYPES: dict[str, type] = {"object": dict, "array": list, "string": str}
+JSON_TYPES: dict[str, type] = {"object": dict, "array": list, "string": str, "integer": int}
 LINK_ATTRIBUTES = {"a": "href", "img": "src"}
 MIN_PATH_PARTS = 3
 PANDOC_THREADS = 8
@@ -105,17 +105,20 @@ def validate_array(schema: Schema, value: list[object], location: str, definitio
 
 
 def validate(schema: Schema, value: object, location: str, definitions: Schema) -> None:
-    """Validate the object, array and pattern constraints of the pinned repository file schema."""
+    """Validate the object, array, integer and pattern constraints of the pinned repository file schema."""
     if "$ref" in schema:
         validate(as_dict(definitions[str(schema["$ref"]).removeprefix("#/$defs/")]), value, location, definitions)
         return
     kind = str(schema["type"])
-    if not isinstance(value, JSON_TYPES[kind]):
+    if not isinstance(value, JSON_TYPES[kind]) or isinstance(value, bool):
         raise InvalidDeclarationError(f"{location}: expected {kind}")
     if kind == "object":
         validate_object(schema, as_dict(value), location, definitions)
     elif kind == "array":
         validate_array(schema, as_list(value), location, definitions)
+    elif kind == "integer":
+        if cast("int", value) < cast("int", schema["minimum"]):
+            raise InvalidDeclarationError(f"{location}: must be at least {schema['minimum']}")
     elif not re.fullmatch(str(schema["pattern"]), cast("str", value)):
         raise InvalidDeclarationError(f"{location}: invalid format")
 
