@@ -1,6 +1,6 @@
 # Why Rules
 
-[![build](https://github.com/why-first/why-rules/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/why-first/why-rules/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache%202.0-3949ab.svg)](https://opensource.org/licenses/Apache-2.0)
+[![build](https://github.com/why-first/why-rules/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/why-first/why-rules/actions/workflows/ci.yml) [![rules](https://github.com/why-first/why-rules/actions/workflows/update-import-tracking.yml/badge.svg?branch=main)](https://github.com/why-first/why-rules/actions/workflows/update-import-tracking.yml) [![license](https://img.shields.io/badge/license-Apache%202.0-3949ab.svg)](https://opensource.org/licenses/Apache-2.0)
 
 **A [Please Behave](https://github.com/please-behave/cli) ruleset that checks whether a repository keeps to the [Why specification](https://github.com/why-first/why).**
 

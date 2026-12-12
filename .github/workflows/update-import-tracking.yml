@@ -1,7 +1,7 @@
 name: Update import tracking
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Register rules]
     types: [completed]
     branches: [main]
 permissions:
@@ -11,18 +11,18 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 30
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: true # The job token publishes tracking branches only.
-      - uses: christianpflugradt/repository-catalog/actions/import-tracking@e99919486fadca67d04641626ddd5f5597d4c269 # updates/actions/import-tracking
+      - uses: christianpflugradt/repository-catalog/actions/import-tracking@3295310320c87757cab328de344e3e059b22f08c # updates/actions/import-tracking
+        with:
+          require: ci.yml
+          require-if-run: register-rules.yml
