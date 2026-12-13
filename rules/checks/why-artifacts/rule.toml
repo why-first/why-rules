@@ -1,3 +1,5 @@
+kind = "please-behave/rule"
+format = 2
 id = "why-artifacts"
 version = "1.6"
 name = "Why artifacts"

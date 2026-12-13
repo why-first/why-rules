@@ -1,3 +1,5 @@
+kind = "please-behave/rule-set"
+format = 2
 id = "why"
 version = "2.9"
 name = "Why docs"

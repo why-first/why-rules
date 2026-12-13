@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - '.please/checks/**/rule.toml'
-      - '.please/checks/**/rule.yaml'
+      - '.please/rules/checks/**/rule.toml'
+      - '.please/rules/checks/**/rule.yaml'
       - 'rules/checks/**/rule.toml'
       - 'rules/checks/**/rule.yaml'
       - 'rulesets/**/ruleset.toml'
@@ -14,8 +14,8 @@ on:
       - '.github/workflows/register-rules.yml'
   pull_request:
     paths:
-      - '.please/checks/**/rule.toml'
-      - '.please/checks/**/rule.yaml'
+      - '.please/rules/checks/**/rule.toml'
+      - '.please/rules/checks/**/rule.yaml'
       - 'rules/checks/**/rule.toml'
       - 'rules/checks/**/rule.yaml'
       - 'rulesets/**/ruleset.toml'

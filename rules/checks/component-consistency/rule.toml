@@ -1,3 +1,5 @@
+kind = "please-behave/rule"
+format = 2
 id = "component-consistency"
 version = "2.1"
 name = "Component consistency"

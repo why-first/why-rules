@@ -1,3 +1,5 @@
+kind = "please-behave/project"
+format = 2
 project = "Why Rules"
 max_display_files = 5
 

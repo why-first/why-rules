@@ -1,3 +1,5 @@
+kind = "please-behave/rule"
+format = 2
 id = "why-links"
 version = "2.4"
 name = "Why links"

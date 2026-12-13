@@ -1,3 +1,5 @@
+kind = "please-behave/rule"
+format = 2
 id = "python-tests"
 version = "1.2"
 name = "Python tests"
@@ -12,5 +14,5 @@ timeout_seconds = 600
 changed_files = [
   "rules/**",
   "mise.toml",
-  ".please/checks/python-tests/**",
+  ".please/rules/checks/python-tests/**",
 ]
