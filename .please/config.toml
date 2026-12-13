@@ -10,7 +10,7 @@ fail_fast_terminate_running_instances = false
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "24f9f2d4a27d7b0201686b7e11547cd1fe989d51"
+ref = "0d9b9a86aa6dccacdd84c1ac87b22878941e6d52"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
@@ -21,7 +21,7 @@ scopes_file = ".please/commit-scopes.txt"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/security"
-ref = "6667a4ce7dc8490e1b48fd57994e054c458b45ca"
+ref = "0d9b9a86aa6dccacdd84c1ac87b22878941e6d52"
 
 [imports.rule_parameters.dependency-audit-workflow]
 dependencies = "none"
@@ -29,7 +29,7 @@ dependencies = "none"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/open-source-software"
-ref = "e31584132bfce102ba5865e59f77fc6c683aa818"
+ref = "0d9b9a86aa6dccacdd84c1ac87b22878941e6d52"
 
 [imports.rule_parameters.license]
 target = "LICENSE"
@@ -37,7 +37,7 @@ target = "LICENSE"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "6ed3176e5552b68fa525cd6e2e5bdfc57ff7ab47"
+ref = "0d9b9a86aa6dccacdd84c1ac87b22878941e6d52"
 
 [[adapter_imports]]
 id = "gemini-flash-lite"
