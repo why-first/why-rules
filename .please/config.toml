@@ -12,7 +12,7 @@ fail_fast_terminate_running_instances = false
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "6317c419bb5bffbf1d454667335e82e12a3cbfbd"
+ref = "414020c293f2a38e76144896e9d3aca03f46eae2"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
@@ -23,7 +23,7 @@ scopes_file = ".please/commit-scopes.txt"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/security"
-ref = "b888097ad41e224c49493076b74fc15c0a43a2e1"
+ref = "414020c293f2a38e76144896e9d3aca03f46eae2"
 
 [imports.rule_parameters.dependency-audit-workflow]
 dependencies = "none"
@@ -31,7 +31,7 @@ dependencies = "none"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/open-source-software"
-ref = "e7a3bd9a7002e80d77d010813eceefe5a766979c"
+ref = "414020c293f2a38e76144896e9d3aca03f46eae2"
 
 [imports.rule_parameters.license]
 target = "LICENSE"
