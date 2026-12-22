@@ -13,6 +13,8 @@ rules:
     role: Requires every active requirement to be cited by an @verifies marker in a test file or exempted.
   - rule: component-consistency
     role: Verifies ownership of every code file, Rust dependencies between components and requirement areas.
+  - rule: why-upkeep
+    role: Rejects citations of replaced decisions, long requirements and references to issues.
 admission:
   - The rules verify shared expectations of the Why specification.
   - Their verdicts are independent of the repository's implementation language, build and test systems, because the repository declares where code and tests live.

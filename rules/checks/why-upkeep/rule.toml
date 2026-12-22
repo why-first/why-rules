@@ -1,0 +1,11 @@
+kind = "please-behave/rule"
+format = 2
+id = "why-upkeep"
+version = "1.0"
+name = "Why upkeep"
+description = "Active artifacts cite no replaced decision, requirement descriptions stay short and no artifact refers to issues"
+enabled = true
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60

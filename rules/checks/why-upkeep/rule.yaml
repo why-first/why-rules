@@ -1,0 +1,29 @@
+purpose: Keep a repository's Why current and short enough to be read for years.
+problem: >-
+  Citations of replaced decisions, requirements that grow into descriptions and references to issues erode the Why,
+  because each single violation looks harmless.
+value: A reader finds what holds now without following history or an issue tracker.
+conditions:
+  - statement: Active requirements, components, contract indices and contract documents cite no replaced decision of the repository.
+    rationale: Whatever binds must not rest on a choice that no longer does.
+  - statement: The description of an active requirement has at most 300 words, unless .please/why-long-requirements.txt lists it.
+    rationale: A short requirement can be read and verified as a whole.
+  - statement: Artifacts and contract documents contain no references to issues or pull requests outside code.
+    rationale: Such references become outdated without anyone noticing.
+  - statement: Every entry of the list names an active requirement that is longer than the limit.
+    rationale: The list can only shrink as requirements are shortened.
+success_criteria:
+  - Every violation is listed with its file and reason in one run.
+  - Decisions and obsolete requirements may cite a replaced decision.
+  - A repository without Why passes.
+  - A missing tool or an unreadable file is an ERROR.
+out_of_scope:
+  - description: Structure and references of artifacts.
+    owner: why-artifacts
+  - description: Judging prose for partial supersession, open questions or announcements.
+limitations:
+  - Citations of decisions in other repositories are not checked.
+  - A number sign followed by six or eight digits counts as a color, so such an issue number is not recognized.
+placement: The Why ruleset makes the check opt-in for repositories using the specification.
+references:
+  - docs/why.md
