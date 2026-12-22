@@ -1,7 +1,7 @@
 kind = "please-behave/rule"
 format = 2
 id = "why-artifacts"
-version = "1.6"
+version = "1.7"
 name = "Why artifacts"
 description = "Why artifacts conform to the specification and their local references and contract resources resolve"
 enabled = true

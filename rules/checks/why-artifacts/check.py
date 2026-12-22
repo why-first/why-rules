@@ -38,6 +38,7 @@ SCHEMA_KEYWORDS = frozenset(
         "pattern",
         "const",
         "minimum",
+        "not",
     ]
 )
 
@@ -96,6 +97,15 @@ def matches_type(kind: str, value: object) -> bool:
     return isinstance(value, JSON_TYPES[kind])
 
 
+def check_exclusion(excluded: dict[str, object], value: dict[str, object], location: str, errors: list[str]) -> None:
+    if excluded.keys() != {"required"}:
+        raise ValueError("unsupported bundled schema exclusion")
+    names = [str(name) for name in as_list(excluded["required"])]
+    if all(name in value for name in names):
+        subject = f"{location} ({value['id']})" if "id" in value else location
+        errors.append(f"{subject}: cannot combine {' and '.join(names)}")
+
+
 @final
 class Specification:
     """Evaluate the keywords used by the pinned artifact schemas, with local references only."""
@@ -113,7 +123,7 @@ class Specification:
         if filename != "reference.schema.json":
             raise ValueError("unsupported bundled schema reference")
         target = as_dict(as_dict(self.schemas["reference"]["$defs"])[fragment])
-        if self.validate(target, value, location, errors, references) and ":" not in cast("str", value):
+        if self.validate(target, value, location, errors, references) and fragment != "contract" and ":" not in cast("str", value):
             references.append((location, cast("str", value)))
 
     def validate_object(
@@ -125,6 +135,8 @@ class Specification:
         )
         if schema.get("additionalProperties") is False and value.keys() - properties.keys():
             errors.append(f"{location}: contains unknown properties")
+        if "not" in schema:
+            check_exclusion(as_dict(schema["not"]), value, location, errors)
         for key, property_schema in properties.items():
             if key in value:
                 _ = self.validate(as_dict(property_schema), value[key], f"{location}.{key}", errors, references)
@@ -217,6 +229,25 @@ def check_contracts(path: Path, artifact: dict[str, object], errors: list[str]) 
     return contracts
 
 
+@dataclass
+class Findings:
+    errors: list[str] = field(default_factory=list)
+    references: list[tuple[str, str]] = field(default_factory=list)
+    identifiers: dict[str, Path] = field(default_factory=dict)
+
+
+def check_forwards(path: Path, contracts: list[dict[str, object]], findings: Findings) -> None:
+    for contract in contracts:
+        if "forwards" not in contract:
+            continue
+        target = str(contract["forwards"])
+        location = f"{path}: {contract['id']}.forwards"
+        if target == contract["id"]:
+            findings.errors.append(f"{location} must not name the contract itself")
+        elif ":" not in target:
+            findings.references.append((location, target))
+
+
 def register_identifiers(path: Path, entries: list[dict[str, object]], identifiers: dict[str, Path], errors: list[str]) -> None:
     for entry in entries:
         identifier = str(entry["id"])
@@ -233,13 +264,6 @@ def readable_entries(artifact: dict[str, object], kind: str) -> list[dict[str, o
     return [candidate for candidate in candidates if isinstance(candidate.get("id"), str)]
 
 
-@dataclass
-class Findings:
-    errors: list[str] = field(default_factory=list)
-    references: list[tuple[str, str]] = field(default_factory=list)
-    identifiers: dict[str, Path] = field(default_factory=dict)
-
-
 def check_artifact(path: Path, kind: str, artifact: dict[str, object], specification: Specification, findings: Findings) -> None:
     errors, references, identifiers = findings.errors, findings.references, findings.identifiers
     if not specification.validate(specification.schemas[kind], artifact, str(path), errors, references):
@@ -247,7 +271,9 @@ def check_artifact(path: Path, kind: str, artifact: dict[str, object], specifica
         return
     entries = [artifact]
     if kind == "contract-index":
-        entries.extend(check_contracts(path, artifact, errors))
+        contracts = check_contracts(path, artifact, errors)
+        check_forwards(path, contracts, findings)
+        entries.extend(contracts)
     elif path.stem != artifact["id"]:
         errors.append(f"{path}: ID {artifact['id']} does not match the file name")
     register_identifiers(path, entries, identifiers, errors)

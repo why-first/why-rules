@@ -1,7 +1,7 @@
 kind = "please-behave/rule"
 format = 2
 id = "why-links"
-version = "2.4"
+version = "2.5"
 name = "Why links"
 description = "Local documentation links resolve and cross-repository references match the repository file"
 enabled = true

@@ -54,6 +54,10 @@
             "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$",
             "description": "Path to the optional structural schema relative to the index."
           },
+          "forwards": {
+            "$ref": "reference.schema.json#/$defs/contract",
+            "description": "The contract that defines the payload this contract passes on unchanged."
+          },
           "resources": {
             "type": "array",
             "minItems": 1,
@@ -72,6 +76,12 @@
               "$ref": "reference.schema.json#/$defs/requirement"
             }
           }
+        },
+        "not": {
+          "required": [
+            "forwards",
+            "schema"
+          ]
         }
       }
     }

@@ -74,6 +74,26 @@ class WhyArtifactsTest(unittest.TestCase):
         self.write("why/contracts/example/spec/interface.json", {"type": "object"})
         self.verdict(0, "5 Why artifact IDs")
 
+    def forwarding(self, **fields: object) -> None:
+        self.requirement()
+        self.index(CONTRACT, {**CONTRACT, "id": "CON-0002", **fields})
+        self.write("why/contracts/example/spec/interface.md", "# Interface\n")
+
+    def test_local_and_qualified_forwards_pass(self) -> None:
+        for target in ("CON-0001", "shared:CON-0009"):
+            self.forwarding(forwards=target)
+            self.verdict(0)
+
+    def test_unknown_and_self_referencing_forwards_fail(self) -> None:
+        self.forwarding(forwards="CON-0009")
+        self.verdict(1, "api.yaml: CON-0002.forwards: unknown local reference CON-0009")
+        self.forwarding(forwards="CON-0002")
+        self.verdict(1, "api.yaml: CON-0002.forwards must not name the contract itself")
+
+    def test_forwards_with_schema_fails(self) -> None:
+        self.forwarding(forwards="CON-0001", schema="spec/interface.json")
+        self.verdict(1, "api.yaml.contracts[1] (CON-0002): cannot combine forwards and schema")
+
     def test_schema_violation_and_wrong_reference_kind_fail(self) -> None:
         self.requirement(description=[], decisions=["shared:REQ-0001"])
         self.verdict(1, ".description: expected string", ".decisions[0]: does not match")

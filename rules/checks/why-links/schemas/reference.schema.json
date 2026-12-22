@@ -20,6 +20,10 @@
     "component": {
       "type": "string",
       "pattern": "^([a-z][a-z0-9-]*:)?COMP-[0-9]{4}$"
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9-]*:)?CON-[0-9]{4}$"
     }
   }
 }

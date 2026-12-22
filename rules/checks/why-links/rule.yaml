@@ -11,7 +11,7 @@ conditions:
   - statement: Qualified references and same-owner GitHub links agree with the repository file, and each linked repository is used.
     rationale: The repository file records the repositories that the documentation depends on.
 success_criteria:
-  - Broken local links and anchors, an invalid repository file, undeclared references and unused entries fail.
+  - Broken local links and anchors, an invalid repository file, undeclared references and unused entries fail; an undeclared alias in forwards names the forwarding contract.
   - Empty link targets and fenced code examples are ignored.
   - Without a repository file, local Markdown links still resolve and there are no qualified references.
 out_of_scope:

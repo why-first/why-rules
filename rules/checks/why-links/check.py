@@ -230,6 +230,21 @@ def strings(value: object) -> Iterator[str]:
             yield from strings(item)
 
 
+def artifact_texts(path: Path, document: object) -> Iterator[tuple[str, Iterable[str]]]:
+    """Yield the strings of an artifact; a forwarded contract is reported with the contract that names it."""
+    contracts = as_dict(document).get("contracts") if isinstance(document, JSON_TYPES["object"]) else None
+    if isinstance(contracts, JSON_TYPES["array"]):
+        remaining: list[object] = []
+        for contract in as_list(contracts):
+            entry = dict(as_dict(contract)) if isinstance(contract, JSON_TYPES["object"]) else {}
+            target = entry.pop("forwards", None)
+            if isinstance(target, str):
+                yield f"{path}: {entry.get('id')}.forwards", [target]
+            remaining.append(entry or contract)
+        document = {**as_dict(document), "contracts": remaining}
+    yield str(path), strings(document)
+
+
 def repository(url: SplitResult) -> str | None:
     if url.scheme not in {"", "http", "https"} or url.hostname not in {"github.com", "www.github.com"}:
         return None
@@ -306,12 +321,12 @@ def check_links(documents: dict[Path, Document], paths: set[Path], own: str | No
     return checker.errors, checker.used
 
 
-def check_aliases(texts: dict[Path, Iterable[str]], linked: dict[str, str]) -> tuple[list[str], set[str]]:
+def check_aliases(texts: dict[str, Iterable[str]], linked: dict[str, str]) -> tuple[list[str], set[str]]:
     pattern = str(load_schema("reference")["pattern"])
     reference = re.compile(rf"(?<![\w:/-])(?:{pattern[1:-1]})(?![\w-])")
     errors: list[str] = []
     used_aliases: set[str] = set()
-    for path, parts in texts.items():
+    for location, parts in texts.items():
         for part in parts:
             for match in reference.finditer(part):
                 text = part[match.start() : match.end()]
@@ -319,7 +334,7 @@ def check_aliases(texts: dict[Path, Iterable[str]], linked: dict[str, str]) -> t
                 if not separator:
                     continue
                 if alias not in linked:
-                    errors.append(f"{path}: undeclared Why alias {alias} in {text}")
+                    errors.append(f"{location}: undeclared Why alias {alias} in {text}")
                 used_aliases.add(alias)
     return errors, used_aliases
 
@@ -339,9 +354,9 @@ def check() -> tuple[list[str], int]:
 
     documents = markdown_documents([path for path in sorted(paths) if path.suffix.lower() in MARKDOWN and path.is_file()])
     errors, used_sources = check_links(documents, paths, own, linked)
-    texts: dict[Path, Iterable[str]] = {path: document.text for path, document in documents.items()}
+    texts: dict[str, Iterable[str]] = {str(path): document.text for path, document in documents.items()}
     for path in artifacts:
-        texts[path] = strings(loaded[path] if path in loaded else load_yaml(path))
+        texts.update(artifact_texts(path, loaded[path] if path in loaded else load_yaml(path)))
 
     alias_errors, used_aliases = check_aliases(texts, linked)
     errors.extend(alias_errors)

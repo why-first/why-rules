@@ -50,7 +50,7 @@
       "items": {
         "$ref": "reference.schema.json#/$defs/decision"
       },
-      "description": "Earlier decisions replaced by this decision. The referenced decisions remain unchanged."
+      "description": "Earlier decisions that this decision replaces in full, so that they no longer bind. The referenced decisions remain unchanged."
     }
   }
 }

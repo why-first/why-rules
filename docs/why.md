@@ -31,6 +31,8 @@ For example, a requirement's `decisions` list points to the decisions that
 shaped it. Qualified references of the form `alias:ID` are checked for
 syntax and artifact kind. Contract documents are regular `.md` files and
 optional schemas are regular `.json` files with an object or Boolean value.
+A contract with `forwards` passes a payload on unchanged: an unqualified reference names another contract entry of the
+repository, and the entry has no `schema`. A qualified one is checked for syntax, and `why-links` checks its alias.
 Listed resources are regular local files of any type. Their paths are relative to the index and cannot traverse symlinks.
 
 A repository without `why/` passes. Other artifact folders are ignored.

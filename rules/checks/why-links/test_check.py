@@ -98,6 +98,19 @@ class WhyLinksTest(unittest.TestCase):
         self.write("README.md", "[Other repo](https://github.com/example-org/other)\n")
         self.verdict(0)
 
+    def forward(self) -> None:
+        self.write("why/contracts/example/api.yaml", "contracts:\n- id: CON-0001\n  forwards: shared:CON-0002\n")
+
+    def test_forwards_uses_the_linked_repository(self) -> None:
+        self.declare(("shared", "github:example-org/shared-repo"))
+        self.forward()
+        self.verdict(0, "PASS")
+
+    def test_forwards_with_undeclared_alias_names_the_contract(self) -> None:
+        self.declare()
+        self.forward()
+        self.verdict(1, "api.yaml: CON-0001.forwards: undeclared Why alias shared in shared:CON-0002")
+
     def test_reference_without_declaration(self) -> None:
         self.write("README.md", "See `shared:DEC-0001`.\n")
         self.verdict(1, "undeclared Why alias shared")
