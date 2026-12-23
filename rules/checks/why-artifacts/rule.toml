@@ -1,7 +1,7 @@
 kind = "please-behave/rule"
 format = 2
 id = "why-artifacts"
-version = "1.7"
+version = "1.8"
 name = "Why artifacts"
 description = "Why artifacts conform to the specification and their local references and contract resources resolve"
 enabled = true
@@ -9,3 +9,6 @@ enabled = true
 [check]
 command = "python3 @rule/check.py"
 timeout_seconds = 60
+
+[check.trigger]
+changed_files = ["why/**", ".please/config.toml", "mise.toml"]

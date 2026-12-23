@@ -14,7 +14,7 @@ rules:
   - rule: component-consistency
     role: Verifies ownership of every code file, Rust dependencies between components and requirement areas.
   - rule: why-upkeep
-    role: Rejects citations of replaced decisions, long requirements and references to issues.
+    role: Rejects citations of replaced decisions, oversized artifacts and references to issues.
 admission:
   - The rules verify shared expectations of the Why specification.
   - Their verdicts are independent of the repository's implementation language, build and test systems, because the repository declares where code and tests live.
@@ -27,6 +27,7 @@ complements:
     rationale: The general baseline applies regardless of how a repository documents its decisions.
 execution_points: >-
   The checks run at pre-commit for early feedback, at pre-push before sharing
-  changes, and at check so CI can validate independently of local hooks.
+  changes, and at check so CI can validate independently of local hooks. At the hooks, why-artifacts and why-upkeep
+  run only when a file that can change their verdict changes.
 references:
   - docs/why.md

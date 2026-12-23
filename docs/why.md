@@ -5,6 +5,9 @@ the [Why specification](https://github.com/why-first/why/blob/main/spec/README.m
 The blocking `why-artifacts`, `why-links`, `why-citations`, `component-consistency` and `why-upkeep` checks read the
 working tree at `pre-commit`, `pre-push` and `check`. They run offline with bundled schemas and use Git,
 Python 3.11+, Mike Farah's `yq` v4 and Pandoc on `PATH`.
+At `pre-commit` and `pre-push`, `why-artifacts` and `why-upkeep` run only when a file under `why/`,
+`.please/config.toml`, `mise.toml` or, for `why-upkeep`, its exception file changes; at `check` they always run.
+The other rules always run, because any file, a test or a source file can change their verdict.
 `why-artifacts` and `why-citations` batch YAML reads per check and identify the file when parsing fails.
 
 ```toml
@@ -105,15 +108,33 @@ a missing tool or unreadable artifacts return ERROR (2). Artifact structure and 
 1. A decision is replaced when another decision of the repository lists its unqualified ID in `supersedes`. An
    unqualified ID of it fails in active requirements, components, contract indices and their Markdown documents.
    Decisions and obsolete requirements may cite it.
-2. The `description` of an active requirement has at most 300 words, counted as parts separated by whitespace.
+2. Active requirements, decisions that are not replaced and components stay within their size limit, see below.
 3. `#123`, `owner/repo#123` and links to GitHub issues or pull requests fail in artifacts and contract documents.
    Fenced code, inline code, link fragments and obsolete requirements do not count. A number sign with six or eight
    digits is read as a color such as `#251257`; write a shorter all-digit color as inline code.
 
-A repository that already has longer requirements can list their IDs in `.please/why-long-requirements.txt`, one per
-line; empty lines and lines starting with `#` are ignored. A listed requirement does not fail for its length. An entry
-whose requirement is unknown, obsolete or within the limit fails, so the list can only shrink. The other two checks
-have no exceptions.
+Words are parts separated by whitespace. Contracts have no limit.
+
+| Artifact | Counted fields | Limit |
+| --- | --- | --- |
+| Active requirement | `description` | 300 |
+| Decision that is not replaced | `context`, `decision`, `rationale` | 600 |
+| Component | `purpose`, `scope`, `out_of_scope`, `must_not` | 300 |
+
+Do not rephrase an artifact to get below its limit: check whether it holds more than one requirement, decision or
+responsibility, and split it if so. An artifact that is one thing can get an exception with the maintainer's consent in
+`.please/why-size-exceptions.txt`: one line per artifact with its ID, its own limit and the reason. The limit is the
+length at the time of the entry, rounded up to the next hundred.
+
+```text
+# ID      limit  reason
+REQ-0012  400    One table of states that only holds as a whole.
+DEC-0007  800    One choice whose rejected alternatives must stay together.
+```
+
+Empty lines and lines starting with `#` are ignored. An artifact with more words than its limit fails, fewer are always
+fine. An entry fails when it is malformed or listed twice, or when its artifact is unknown, obsolete, replaced or within
+the normal limit. The other two checks have no exceptions.
 
 A citation of a decision in another repository is not checked, and partial supersession, open questions and
 announcements in prose are left to review. A repository without `why/` passes; unreadable YAML returns ERROR.

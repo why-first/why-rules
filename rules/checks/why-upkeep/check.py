@@ -1,4 +1,4 @@
-"""Check that the artifacts in the consumer's Why stay current and short."""
+"""Check that the artifacts in the consumer's Why stay current and small."""
 
 import json
 import re
@@ -9,8 +9,15 @@ from pathlib import Path
 from typing import cast
 
 WHY = Path("why")
-LONG_REQUIREMENTS = Path(".please/why-long-requirements.txt")
-WORD_LIMIT = 300
+SIZE_EXCEPTIONS = Path(".please/why-size-exceptions.txt")
+SIZES = {
+    "requirements": (("description",), 300),
+    "decisions": (("context", "decision", "rationale"), 600),
+    "components": (("purpose", "scope", "out_of_scope", "must_not"), 300),
+}
+ADVICE = """Do not rephrase to get below the limit: check whether it holds more than one requirement, decision or responsibility, \
+and split it if so. A new exception needs the maintainer's consent."""
+ENTRY = re.compile(r"(?P<identifier>\S+)\s+(?P<limit>[1-9][0-9]*00)\s+(?P<reason>\S.*)")
 FOLDERS = ("requirements", "decisions", "components")
 COLOR_DIGITS = {6, 8}
 
@@ -145,28 +152,48 @@ def check_issue_references(path: Path, parts: list[str]) -> Iterator[str]:
         yield f"{path}: refers to the issue or pull request {reference}"
 
 
-def listed_requirements() -> list[str]:
-    if not LONG_REQUIREMENTS.exists():
-        return []
-    lines = (line.strip() for line in LONG_REQUIREMENTS.read_text(encoding="utf-8").splitlines())
-    return [line for line in lines if line and not line.startswith("#")]
+def size_exceptions(errors: list[str]) -> dict[str, int]:
+    """The listed artifacts and their own limits; a line that is no entry is an error."""
+    exceptions: dict[str, int] = {}
+    if not SIZE_EXCEPTIONS.exists():
+        return exceptions
+    for number, line in enumerate(SIZE_EXCEPTIONS.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        entry = ENTRY.fullmatch(line.strip())
+        if not entry:
+            errors.append(f"{SIZE_EXCEPTIONS}:{number}: expected an ID, a limit in full hundreds and a reason")
+        elif entry["identifier"] in exceptions:
+            errors.append(f"{SIZE_EXCEPTIONS}:{number}: {entry['identifier']} is listed twice")
+        else:
+            exceptions[entry["identifier"]] = int(entry["limit"])
+    return exceptions
 
 
-def check_lengths(requirements: dict[Path, Artifact]) -> Iterator[str]:
-    listed = listed_requirements()
-    words = {path.stem: len(str(artifact.get("description", "")).split()) for path, artifact in requirements.items()}
-    obsolete = {path.stem for path, artifact in requirements.items() if artifact.get("obsolete")}
-    for path in requirements:
-        count = words[path.stem]
-        if count > WORD_LIMIT and path.stem not in obsolete and path.stem not in listed:
-            yield f"{path}: description has {count} words, the limit is {WORD_LIMIT}"
-    for identifier in listed:
-        if identifier not in words:
-            yield f"{LONG_REQUIREMENTS}: {identifier} is not a requirement, remove the entry"
-        elif identifier in obsolete:
-            yield f"{LONG_REQUIREMENTS}: {identifier} is obsolete, remove the entry"
-        elif words[identifier] <= WORD_LIMIT:
-            yield f"{LONG_REQUIREMENTS}: {identifier} is within {WORD_LIMIT} words, remove the entry"
+def check_sizes(artifacts: dict[str, dict[Path, Artifact]], replaced: dict[str, list[str]]) -> Iterator[str]:
+    errors: list[str] = []
+    exceptions = size_exceptions(errors)
+    yield from errors
+    unbounded: dict[str, str] = {}
+    for folder, (fields, limit) in SIZES.items():
+        for path, artifact in artifacts[folder].items():
+            identifier = path.stem
+            count = sum(len(text.split()) for name in fields for text in strings(artifact.get(name)))
+            if folder == "requirements" and artifact.get("obsolete"):
+                unbounded[identifier] = "is obsolete"
+            elif identifier in replaced:
+                unbounded[identifier] = "is replaced"
+            elif count <= limit:
+                unbounded[identifier] = f"is within {limit} words"
+            elif identifier not in exceptions:
+                yield f"{path}: {identifier} has {count} words, the limit is {limit}. {ADVICE}"
+            elif count > exceptions[identifier]:
+                yield f"{path}: {identifier} has {count} words, its exception allows {exceptions[identifier]}. {ADVICE}"
+    known = {path.stem for folder in SIZES for path in artifacts[folder]}
+    for identifier in exceptions:
+        reason = unbounded.get(identifier) if identifier in known else "is not a requirement, decision or component"
+        if reason:
+            yield f"{SIZE_EXCEPTIONS}: {identifier} {reason}, remove the entry"
 
 
 def check() -> tuple[list[str], int]:
@@ -179,7 +206,7 @@ def check() -> tuple[list[str], int]:
         if folder != "decisions":
             errors.extend(check_replaced(path, parts, replaced))
         errors.extend(check_issue_references(path, parts))
-    errors.extend(check_lengths(artifacts["requirements"]))
+    errors.extend(check_sizes(artifacts, replaced))
     return errors, sum(len(entries) for entries in artifacts.values())
 
 
@@ -189,7 +216,7 @@ def main() -> int:
         for error in errors:
             print(f"FAIL: {error}", file=sys.stderr)
         return 1
-    print(f"PASS: {count} Why artifacts are current and short")
+    print(f"PASS: {count} Why artifacts are current and small")
     return 0
 
 

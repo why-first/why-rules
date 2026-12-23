@@ -1,17 +1,20 @@
-purpose: Keep a repository's Why current and short enough to be read for years.
+purpose: Keep a repository's Why current and small enough to be read for years.
 problem: >-
-  Citations of replaced decisions, requirements that grow into descriptions and references to issues erode the Why,
+  Citations of replaced decisions, artifacts that grow to describe several things and references to issues erode the Why,
   because each single violation looks harmless.
 value: A reader finds what holds now without following history or an issue tracker.
 conditions:
   - statement: Active requirements, components, contract indices and contract documents cite no replaced decision of the repository.
     rationale: Whatever binds must not rest on a choice that no longer does.
-  - statement: The description of an active requirement has at most 300 words, unless .please/why-long-requirements.txt lists it.
-    rationale: A short requirement can be read and verified as a whole.
+  - statement: >-
+      An active requirement has at most 300 words in its description, a decision that is not replaced at most 600 in
+      context, decision and rationale, and a component at most 300 in purpose, scope, out_of_scope and must_not, unless
+      .please/why-size-exceptions.txt grants it its own limit.
+    rationale: An artifact describes one thing and can be read and verified as a whole.
   - statement: Artifacts and contract documents contain no references to issues or pull requests outside code.
     rationale: Such references become outdated without anyone noticing.
-  - statement: Every entry of the list names an active requirement that is longer than the limit.
-    rationale: The list can only shrink as requirements are shortened.
+  - statement: Every entry of the exception file names an artifact above the normal limit, its own limit in full hundreds and a reason.
+    rationale: An exception stays deliberate and disappears once it is no longer needed.
 success_criteria:
   - Every violation is listed with its file and reason in one run.
   - Decisions and obsolete requirements may cite a replaced decision.

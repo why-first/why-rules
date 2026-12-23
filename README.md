@@ -13,7 +13,7 @@
 | `why-artifacts` | An artifact violates its schema, an ID is duplicated, a file name differs from its ID or a local reference does not resolve. |
 | `why-links` | A local Markdown link or anchor is broken, or a repository reference is missing from or unused in `why/repository.yaml`. |
 | `why-citations` | An active requirement is neither cited by a test with `@verifies REQ-NNNN` nor carries a `test_exemption`, or a test cites a requirement that does not exist. |
-| `why-upkeep` | An active artifact cites a replaced decision, a requirement description has more than 300 words, or an artifact refers to an issue or pull request. |
+| `why-upkeep` | An active artifact cites a replaced decision, a requirement, decision or component exceeds its size limit, or an artifact refers to an issue or pull request. |
 | `component-consistency` | A code file belongs to no component or several, a component lists a missing file, the Rust dependencies between components differ from `depends_on`, or a requirement has no `area`. |
 
 The rules run at `pre-commit`, `pre-push` and `check`, offline, with the schemas bundled. Each ends in PASS, FAIL (the repository is wrong) or ERROR (the check could not run); a tooling problem never passes silently. A repository without `why/` passes. Details of every rule are in [docs/why.md](docs/why.md).

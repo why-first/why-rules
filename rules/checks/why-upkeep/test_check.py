@@ -72,24 +72,73 @@ class WhyUpkeepTest(unittest.TestCase):
         self.document("https://github.com/example-org/other/blob/main/why/decisions/DEC-0001.yaml\n")
         self.verdict(0)
 
-    def test_description_of_301_words_fails_and_300_pass(self) -> None:
-        self.requirement(description="word\n " * 300)
+    def exceptions(self, *lines: str) -> None:
+        self.write(".please/why-size-exceptions.txt", "".join(f"{line}\n" for line in lines))
+
+    def component(self, words: int) -> None:
+        fields: dict[str, object] = {
+            "purpose": "word " * (words - 3),
+            "scope": ["word"],
+            "out_of_scope": [{"description": "word"}],
+            "must_not": ["word"],
+        }
+        self.write("why/components/COMP-0001.yaml", fields)
+
+    def test_each_kind_passes_at_its_limit_and_fails_above_it(self) -> None:
+        self.requirement(description="word\n " * 300, rationale="word " * 900)
+        self.decision(1, context="word " * 200, decision="word " * 200, rationale="word " * 200)
+        self.component(300)
         self.verdict(0)
         self.requirement(description="word " * 301)
-        self.verdict(1, "REQ-0001.yaml: description has 301 words, the limit is 300")
+        self.decision(1, context="word " * 201, decision="word " * 200, rationale="word " * 200)
+        self.component(301)
+        self.verdict(
+            1,
+            "REQ-0001.yaml: REQ-0001 has 301 words, the limit is 300. Do not rephrase",
+            "DEC-0001.yaml: DEC-0001 has 601 words, the limit is 600",
+            "COMP-0001.yaml: COMP-0001 has 301 words, the limit is 300",
+            "maintainer's consent",
+        )
+
+    def test_contracts_obsolete_requirements_and_replaced_decisions_have_no_limit(self) -> None:
+        self.document("word " * 5000)
         self.requirement(description="word " * 301, obsolete=True)
+        self.decision(1, context="word " * 601)
+        self.decision(2, supersedes=["DEC-0001"])
         self.verdict(0)
 
-    def test_listed_long_requirement_passes(self) -> None:
-        self.requirement(description="word " * 301)
-        self.write(".please/why-long-requirements.txt", "# Shorten these.\n\nREQ-0001\n")
-        self.verdict(0)
+    def test_listed_artifact_may_grow_to_its_own_limit(self) -> None:
+        self.exceptions("# Agreed by the maintainer.", "", "REQ-0001 400 One table of states.")
+        for words in (301, 400):
+            self.requirement(description="word " * words)
+            self.verdict(0)
+        self.requirement(description="word " * 401)
+        self.verdict(1, "REQ-0001 has 401 words, its exception allows 400. Do not rephrase")
 
-    def test_stale_list_entries_fail(self) -> None:
+    def test_stale_entries_fail(self) -> None:
         self.requirement(1)
         self.requirement(2, description="word " * 301, obsolete=True)
-        self.write(".please/why-long-requirements.txt", "REQ-0001\nREQ-0002\nREQ-0009\n")
-        self.verdict(1, "REQ-0001 is within 300 words", "REQ-0002 is obsolete", "REQ-0009 is not a requirement")
+        self.decision(1, context="word " * 601)
+        self.decision(2, supersedes=["DEC-0001"])
+        self.exceptions("REQ-0001 400 R.", "REQ-0002 400 R.", "DEC-0001 700 R.", "REQ-0009 400 R.", "CON-0001 400 R.")
+        self.verdict(
+            1,
+            "REQ-0001 is within 300 words",
+            "REQ-0002 is obsolete",
+            "DEC-0001 is replaced",
+            "REQ-0009 is not a requirement",
+            "CON-0001 is not a requirement",
+        )
+
+    def test_malformed_and_duplicate_entries_fail(self) -> None:
+        self.requirement(description="word " * 301)
+        self.exceptions("REQ-0001 400 R.", "REQ-0001 500 R.", "REQ-0002 350 R.", "REQ-0003 400")
+        self.verdict(
+            1,
+            "why-size-exceptions.txt:2: REQ-0001 is listed twice",
+            "why-size-exceptions.txt:3: expected an ID, a limit in full hundreds and a reason",
+            "why-size-exceptions.txt:4: expected",
+        )
 
     def test_issue_references_fail_in_every_artifact(self) -> None:
         references = ("#12", "example-org/other#3", "https://github.com/example-org/other/issues/4")
