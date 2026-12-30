@@ -40,7 +40,7 @@ target = "LICENSE"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "a9929df34ea1f81a95adf58da3d499e9f6041ed6"
+ref = "6a1868e3d4e6c9e8f6c5dede257837d6d3855d13"
 
 [[adapter_imports]]
 id = "gemini-flash-lite"
